@@ -19,9 +19,17 @@
           <span id="speedDisplay">1.0x</span>
         </label>
         <input id="speedSlider" type="range" min="0.5" max="2" step="0.1" value="1.0" />
-        <div class="apikey-wrap">
+        <select id="providerSelect">
+          <option value="claude">Claude</option>
+          <option value="gemini">Gemini</option>
+        </select>
+        <div class="apikey-wrap" id="claudeKeyWrap">
           <input id="apiKeyInput" type="password" placeholder="Anthropic API Key" autocomplete="off" />
           <button id="apiKeySave">儲存</button>
+        </div>
+        <div class="apikey-wrap hidden" id="geminiKeyWrap">
+          <input id="geminiKeyInput" type="password" placeholder="Gemini API Key" autocomplete="off" />
+          <button id="geminiKeySave">儲存</button>
         </div>
       </div>
     </div>

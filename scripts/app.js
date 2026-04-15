@@ -3,8 +3,13 @@
 // ── DOM 參考 ──────────────────────────────────────────────
 const speedSlider      = document.getElementById('speedSlider');
 const speedDisplay     = document.getElementById('speedDisplay');
+const providerSelect   = document.getElementById('providerSelect');
+const claudeKeyWrap    = document.getElementById('claudeKeyWrap');
+const geminiKeyWrap    = document.getElementById('geminiKeyWrap');
 const apiKeyInput      = document.getElementById('apiKeyInput');
 const apiKeySave       = document.getElementById('apiKeySave');
+const geminiKeyInput   = document.getElementById('geminiKeyInput');
+const geminiKeySave    = document.getElementById('geminiKeySave');
 const userInput        = document.getElementById('userInput');
 const analyzeBtn       = document.getElementById('analyzeBtn');
 const loadingArea      = document.getElementById('loadingArea');
@@ -22,21 +27,44 @@ const nextBtn          = document.getElementById('nextBtn');
 let examples = [];
 let currentIndex = 0;
 
+// ── 提供商切換 ────────────────────────────────────────────
+function applyProvider(provider) {
+  if (provider === 'gemini') {
+    claudeKeyWrap.classList.add('hidden');
+    geminiKeyWrap.classList.remove('hidden');
+  } else {
+    geminiKeyWrap.classList.add('hidden');
+    claudeKeyWrap.classList.remove('hidden');
+  }
+}
+
+providerSelect.addEventListener('change', () => {
+  applyProvider(providerSelect.value);
+});
+
 // ── API Key 管理 ──────────────────────────────────────────
 function loadApiKey() {
-  const saved = localStorage.getItem('claude-api-key');
-  if (saved) apiKeyInput.value = saved;
+  const savedClaude = localStorage.getItem('claude-api-key');
+  if (savedClaude) apiKeyInput.value = savedClaude;
+
+  const savedGemini = localStorage.getItem('gemini-api-key');
+  if (savedGemini) geminiKeyInput.value = savedGemini;
 }
 
 apiKeySave.addEventListener('click', () => {
   const key = apiKeyInput.value.trim();
-  if (!key) {
-    showError('請輸入 API Key。');
-    return;
-  }
+  if (!key) { showError('請輸入 API Key。'); return; }
   localStorage.setItem('claude-api-key', key);
   apiKeySave.textContent = '✓ 已儲存';
   setTimeout(() => { apiKeySave.textContent = '儲存'; }, 1500);
+});
+
+geminiKeySave.addEventListener('click', () => {
+  const key = geminiKeyInput.value.trim();
+  if (!key) { showError('請輸入 Gemini API Key。'); return; }
+  localStorage.setItem('gemini-api-key', key);
+  geminiKeySave.textContent = '✓ 已儲存';
+  setTimeout(() => { geminiKeySave.textContent = '儲存'; }, 1500);
 });
 
 // ── 語速控制 ──────────────────────────────────────────────
@@ -51,15 +79,23 @@ analyzeBtn.addEventListener('click', async () => {
   const text = userInput.value.trim();
   if (!text) { showError('請先輸入日語句子或中文描述。'); return; }
 
-  const apiKey = localStorage.getItem('claude-api-key') || apiKeyInput.value.trim();
-  if (!apiKey) { showError('請先輸入並儲存 Anthropic API Key。'); return; }
+  const provider = providerSelect.value;
+  let result;
 
   clearError();
   setLoading(true);
   stopSpeech();
 
   try {
-    const result = await analyzeGrammar(text, apiKey);
+    if (provider === 'gemini') {
+      const geminiKey = localStorage.getItem('gemini-api-key') || geminiKeyInput.value.trim();
+      if (!geminiKey) { showError('請先輸入並儲存 Gemini API Key。'); setLoading(false); return; }
+      result = await analyzeGrammarGemini(text, geminiKey);
+    } else {
+      const claudeKey = localStorage.getItem('claude-api-key') || apiKeyInput.value.trim();
+      if (!claudeKey) { showError('請先輸入並儲存 Anthropic API Key。'); setLoading(false); return; }
+      result = await analyzeGrammar(text, claudeKey);
+    }
     displayResult(result);
   } catch (err) {
     showError(err.message || '發生未知錯誤，請重試。');
@@ -166,4 +202,5 @@ function clearError() {
 
 // ── 初始化 ────────────────────────────────────────────────
 loadApiKey();
+applyProvider(providerSelect.value);
 setSpeechRate(parseFloat(speedSlider.value));

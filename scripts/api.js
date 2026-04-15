@@ -1,7 +1,8 @@
-// api.js — Claude API 呼叫與 prompt 設計
+// api.js — Claude / Gemini API 呼叫與 prompt 設計
 
 const CLAUDE_API_URL = 'https://api.anthropic.com/v1/messages';
 const MODEL = 'claude-sonnet-4-6';
+const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent';
 
 const SYSTEM_PROMPT = `你是一位日語文法教學專家。使用者會給你一個日語句子或一段中文描述，你需要：
 
@@ -77,6 +78,7 @@ async function analyzeGrammar(userInput, apiKey) {
     headers: {
       'Content-Type': 'application/json',
       'x-api-key': apiKey,
+      'X-goog-api-key':  apiKey,
       'anthropic-version': '2023-06-01',
       'anthropic-dangerous-direct-browser-access': 'true',
     },
@@ -106,6 +108,44 @@ async function analyzeGrammar(userInput, apiKey) {
   const jsonMatch = rawText.match(/\{[\s\S]*\}/);
   if (!jsonMatch) {
     throw new Error('無法從回應中解析 JSON，請重試。');
+  }
+
+  try {
+    return JSON.parse(jsonMatch[0]);
+  } catch {
+    throw new Error('JSON 格式錯誤，請重試。');
+  }
+}
+
+/**
+ * 呼叫 Gemini API 分析日語文法
+ * @param {string} userInput - 使用者輸入的日語句子或中文描述
+ * @param {string} apiKey - Google Gemini API Key
+ * @returns {Promise<Object>} - 解析後的 JSON 結果
+ */
+async function analyzeGrammarGemini(userInput, apiKey) {
+  const response = await fetch(`${GEMINI_API_URL}?key=${apiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+      contents: [{ parts: [{ text: userInput.trim() }] }],
+      generationConfig: { maxOutputTokens: 4096 },
+    }),
+  });
+
+  if (!response.ok) {
+    const errBody = await response.json().catch(() => ({}));
+    const msg = errBody?.error?.message || `HTTP ${response.status}`;
+    throw new Error(`Gemini API 錯誤：${msg}`);
+  }
+
+  const data = await response.json();
+  const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+
+  const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) {
+    throw new Error('無法從 Gemini 回應中解析 JSON，請重試。');
   }
 
   try {

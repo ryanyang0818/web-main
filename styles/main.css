@@ -87,7 +87,22 @@ body {
   margin-left: auto;
 }
 
-#apiKeyInput {
+#providerSelect {
+  background: rgba(255,255,255,0.1);
+  color: #e2e8f0;
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 8px;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  height: 32px;
+  outline: none;
+}
+#providerSelect:focus { border-color: #3b82f6; }
+#providerSelect option { background: #1e2a3a; color: #e2e8f0; }
+
+#apiKeyInput,
+#geminiKeyInput {
   background: rgba(255,255,255,0.1);
   border: 1px solid rgba(255,255,255,0.2);
   border-radius: 8px;
@@ -98,10 +113,13 @@ body {
   outline: none;
   transition: border-color 0.2s;
 }
-#apiKeyInput::placeholder { color: rgba(255,255,255,0.4); }
-#apiKeyInput:focus { border-color: #3b82f6; }
+#apiKeyInput::placeholder,
+#geminiKeyInput::placeholder { color: rgba(255,255,255,0.4); }
+#apiKeyInput:focus,
+#geminiKeyInput:focus { border-color: #3b82f6; }
 
-#apiKeySave {
+#apiKeySave,
+#geminiKeySave {
   background: #3b82f6;
   color: #fff;
   border: none;
@@ -111,7 +129,8 @@ body {
   cursor: pointer;
   transition: background 0.2s;
 }
-#apiKeySave:hover { background: #2563eb; }
+#apiKeySave:hover,
+#geminiKeySave:hover { background: #2563eb; }
 
 /* ── Main Layout ── */
 main {
